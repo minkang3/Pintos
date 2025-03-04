@@ -30,6 +30,19 @@ static void busy_wait (int64_t loops);
 static void real_time_sleep (int64_t num, int32_t denom);
 static void real_time_delay (int64_t num, int32_t denom);
 
+// *********************************** //
+// ------------- MY CODE ------------- //
+// *********************************** //
+static struct list timer_waiters;
+struct timer_elem 
+  {
+	struct list_elem elem;
+	struct thread* thread_p;
+  };
+// ************************************ //
+// ---------- END OF MY CODE ---------- //
+// ************************************ //
+
 /* Sets up the timer to interrupt TIMER_FREQ times per second,
    and registers the corresponding interrupt. */
 void
@@ -37,6 +50,8 @@ timer_init (void)
 {
   pit_configure_channel (0, 2, TIMER_FREQ);
   intr_register_ext (0x20, timer_interrupt, "8254 Timer");
+  // MY CODE
+  list_init (&timer_waiters);
 }
 
 /* Calibrates loops_per_tick, used to implement brief delays. */
@@ -84,6 +99,27 @@ timer_elapsed (int64_t then)
   return timer_ticks () - then;
 }
 
+
+void
+timer_wait (int64_t start, int64_t ticks)
+{
+  enum intr_level old_level;
+  struct timer_elem timer_elem = { .elem = {}, .thread_p = thread_current () };
+
+  // Enter waiting queue
+  old_level = intr_disable ();
+  list_push_back (&timer_waiters, &timer_elem.elem);
+
+  // Check every tick until timer is completed
+  while (timer_elapsed (start) < ticks) {
+    thread_block ();
+  }
+
+  // Exit waiting queue
+  list_remove (&timer_elem.elem);
+  intr_set_level (old_level);
+}
+
 /* Sleeps for approximately TICKS timer ticks.  Interrupts must
    be turned on. */
 void
@@ -92,8 +128,8 @@ timer_sleep (int64_t ticks)
   int64_t start = timer_ticks ();
 
   ASSERT (intr_get_level () == INTR_ON);
-  while (timer_elapsed (start) < ticks) 
-    thread_yield ();
+
+  timer_wait (start, ticks);
 }
 
 /* Sleeps for approximately MS milliseconds.  Interrupts must be
@@ -165,12 +201,33 @@ timer_print_stats (void)
 {
   printf ("Timer: %"PRId64" ticks\n", timer_ticks ());
 }
-
+
+// MY CODE
+void
+timer_signal_waiters (void)
+{
+  enum intr_level intr_level;
+  struct list_elem* e;
+
+  intr_level = intr_disable ();
+  for (e = list_begin (&timer_waiters); e != list_end (&timer_waiters);
+       e = list_next (e))
+    {
+      struct timer_elem* timer_elem = list_entry (e, struct timer_elem, elem);
+      thread_unblock (timer_elem->thread_p);
+      intr_yield_on_return ();
+    }
+  intr_set_level (intr_level);
+}
+
 /* Timer interrupt handler. */
 static void
 timer_interrupt (struct intr_frame *args UNUSED)
 {
   ticks++;
+
+  timer_signal_waiters ();
+
   thread_tick ();
 }
 
