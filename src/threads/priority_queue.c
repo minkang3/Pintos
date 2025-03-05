@@ -1,10 +1,10 @@
 #include <stdio.h>
 #include "thread.h"
 
-#define HEAP_INIT_SIZE 16
+#define HEAP_SIZE 256
 
 // Array of thread pointers, will be used as a binary heap
-static struct thread** heap_arr;
+static struct thread* heap_arr[HEAP_SIZE];
 
 // Max elements of the current heap array
 static int heap_cap;
@@ -12,11 +12,11 @@ static int heap_cap;
 static int heap_size;
 
 void priority_queue_init() {
-  heap_arr = malloc(HEAP_INIT_SIZE * sizeof(struct thread*));
-  heap_cap = HEAP_INIT_SIZE;
+  heap_cap = HEAP_SIZE;
   heap_size = 0;
 }
 
+/*
 void upsize_heap() {
   struct thread** new_heap_arr = malloc(heap_cap * 2 * sizeof(struct thread*));
   if (new_heap_arr == NULL) {
@@ -31,6 +31,7 @@ void upsize_heap() {
   free(heap_arr);
   heap_arr = new_heap_arr;
 }
+*/
 
 int parent(int child) {
   return (child - (child % 2 ? 1 : 2)) / 2;
@@ -44,9 +45,9 @@ void heap_swap(int a, int b) {
 
 void priority_queue_add(struct thread* t) {
   int child;
-  if (heap_size == heap_cap) {
-    upsize_heap();
-  } // TODO: Add downsize if size is < 1/4 cap
+  if (heap_size == heap_cap)
+    return;
+
   heap_arr[heap_size] = t;
 
   child = heap_size;
@@ -65,7 +66,7 @@ void reheapify(int index) {
 
   if (l < heap_size && heap_arr[l]->priority > heap_arr[largest]->priority)
     largest = l;
-  else if (r < heap_size && heap_arr[r]->priority > heap_arr[largest]->priority)
+  if (r < heap_size && heap_arr[r]->priority > heap_arr[largest]->priority)
     largest = r;
 
   if (largest != index) {
@@ -74,10 +75,19 @@ void reheapify(int index) {
   }
 }
 
+void print_priority_queue() {
+  printf("[");
+  for (int i = 0; i < heap_size; ++i) {
+    printf("%d, ", heap_arr[i]->priority);
+  }
+  printf("]\n");
+}
+
 struct thread* priority_queue_pop_front() {
   struct thread* ret = heap_arr[0];
   heap_arr[0] = heap_arr[--heap_size];
   reheapify(0);
+
   return ret;
 }
 

@@ -214,7 +214,8 @@ timer_signal_waiters (void)
        e = list_next (e))
     {
       struct timer_elem* timer_elem = list_entry (e, struct timer_elem, elem);
-      thread_unblock (timer_elem->thread_p);
+      if (timer_elem->thread_p->status == THREAD_BLOCKED)
+	thread_unblock (timer_elem->thread_p);
       intr_yield_on_return ();
     }
   intr_set_level (intr_level);

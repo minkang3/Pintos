@@ -5,5 +5,6 @@ void priority_queue_init();
 void priority_queue_add(struct thread* t);
 struct thread* priority_queue_pop_front();
 bool priority_queue_empty();
+void print_priority_queue();
 
 #endif
