@@ -1,0 +1,10 @@
+#ifndef SYNCH_QUEUES_H
+#define SYNCH_QUEUES_H
+#include "thread.h"
+#include "binary_heap.h"
+
+void sema_queue_init(struct bin_heap* queue);
+void sema_queue_add(struct thread* t, struct bin_heap* queue);
+struct thread* sema_queue_pop(struct bin_heap* queue);
+
+#endif

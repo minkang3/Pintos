@@ -11,4 +11,6 @@ bool priority_queue_empty();
 int get_highest_priority();
 //void print_priority_queue();
 
+bool thread_less(void* a, void* b);
+
 #endif

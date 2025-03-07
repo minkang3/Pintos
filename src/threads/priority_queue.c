@@ -6,14 +6,14 @@
 
 static struct bin_heap PQ;
 
-bool PQ_less(void* a, void* b) {
+bool thread_less(void* a, void* b) {
   struct thread* t1 = a;
   struct thread* t2 = b;
   return t1->priority < t2->priority;
 }
 
 void priority_queue_init() {
-  heap_init(&PQ, PQ_less);
+  heap_init(&PQ, thread_less);
 }
 
 void priority_queue_add(struct thread* t) {

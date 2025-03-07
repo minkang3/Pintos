@@ -25,6 +25,7 @@ threads_SRC += threads/malloc.c		# Subpage allocator.
 threads_SRC += threads/kernel_monitor.c
 threads_SRC += threads/binary_heap.c
 threads_SRC += threads/priority_queue.c
+threads_SRC += threads/synch_queues.c
 
 # Device driver code.
 devices_SRC  = devices/pit.c		# Programmable interrupt timer chip.

@@ -31,6 +31,7 @@
 #include <string.h>
 #include "threads/interrupt.h"
 #include "threads/thread.h"
+#include "threads/synch_queues.h"
 
 /* Initializes semaphore SEMA to VALUE.  A semaphore is a
    nonnegative integer along with two atomic operators for
@@ -48,7 +49,7 @@ sema_init (struct semaphore *sema, unsigned value)
 
   sema->value = value;
 
-  heap_init(&sema->queue);
+  sema_queue_init(&sema->queue);
 }
 
 /* Down or "P" operation on a semaphore.  Waits for SEMA's value
@@ -69,7 +70,7 @@ sema_down (struct semaphore *sema)
   old_level = intr_disable ();
   while (sema->value == 0) 
     {
-      heap_add(thread_current(), &sema->queue);
+      sema_queue_add(thread_current(), &sema->queue);
       thread_block ();
     }
   sema->value--;
@@ -117,7 +118,7 @@ sema_up (struct semaphore *sema)
   if (!heap_empty(&sema->queue)) {
     //thread_unblock (list_entry (list_pop_front (&sema->waiters),
     //                            struct thread, elem));
-    thread_unblock(heap_pop(&sema->queue));
+    thread_unblock(sema_queue_pop(&sema->queue));
   }
 
   sema->value++;
