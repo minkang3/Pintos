@@ -21,10 +21,6 @@
    of thread.h for details. */
 #define THREAD_MAGIC 0xcd6abf4b
 
-/* List of processes in THREAD_READY state, that is, processes
-   that are ready to run but not actually running. */
-//static struct list ready_list; // TODO: Delete this list, shouldn't have to use it anymore
-
 /* List of all processes.  Processes are added to this list
    when they are first scheduled and removed when they exit. */
 static struct list all_list;
@@ -243,6 +239,8 @@ thread_unblock (struct thread *t)
   priority_queue_add(t);
   t->status = THREAD_READY;
   intr_set_level (old_level);
+  if (!priority_queue_empty() && thread_get_priority() < get_highest_priority())
+    thread_yield();
 }
 
 /* Returns the name of the running thread. */

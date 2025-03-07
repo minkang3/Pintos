@@ -91,6 +91,10 @@ struct thread* priority_queue_pop_front() {
   return ret;
 }
 
+int get_highest_priority() {
+  return (heap_size > 0) ? heap_arr[0]->priority : PRI_MIN - 1;
+}
+
 bool priority_queue_empty() {
   return heap_size == 0;
 }
