@@ -6,20 +6,26 @@
 
 static struct bin_heap PQ;
 
+bool PQ_less(void* a, void* b) {
+  struct thread* t1 = a;
+  struct thread* t2 = b;
+  return t1->priority < t2->priority;
+}
+
 void priority_queue_init() {
-  heap_init(&PQ);
+  heap_init(&PQ, PQ_less);
 }
 
 void priority_queue_add(struct thread* t) {
-  heap_add(t, &PQ);
+  heap_add((void*)t, &PQ);
 }
 
 struct thread* priority_queue_pop_front() {
-  return heap_pop(&PQ);
+  return (struct thread*)heap_pop(&PQ);
 }
 
 int get_highest_priority() {
-  return (PQ.size > 0) ? PQ.arr[0]->priority : PRI_MIN - 1;
+  return (PQ.size > 0) ? ((struct thread*)PQ.arr[0])->priority : PRI_MIN - 1;
 }
 
 bool priority_queue_empty() {

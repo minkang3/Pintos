@@ -7,18 +7,21 @@
 
 #define HEAP_SIZE 256
 
+typedef bool (*less_func_t)(void* a, void* b);
+
 struct bin_heap {
-  struct thread* arr[HEAP_SIZE];
+  void* arr[HEAP_SIZE];
   int cap;
   int size;
+  less_func_t less_func;
 };
 
-void heap_init(struct bin_heap* heap);
+void heap_init(struct bin_heap* heap, less_func_t less_func);
 int heap_parent(int child);
 void heap_swap(int a, int b, struct bin_heap* heap);
-void heap_add(struct thread* t, struct bin_heap* heap);
+void heap_add(void* t, struct bin_heap* heap);
 void reheapify(int index, struct bin_heap* heap);
-struct thread* heap_pop(struct bin_heap* heap);
+void* heap_pop(struct bin_heap* heap);
 bool heap_empty(struct bin_heap* heap);
 void print_heap(struct bin_heap* heap);
 
