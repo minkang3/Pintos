@@ -7,8 +7,7 @@
 static struct bin_heap PQ;
 
 void priority_queue_init() {
-  PQ.cap = HEAP_SIZE;  
-  PQ.size = 0;
+  heap_init(&PQ);
 }
 
 void priority_queue_add(struct thread* t) {
