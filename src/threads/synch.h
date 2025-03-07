@@ -3,12 +3,13 @@
 
 #include <list.h>
 #include <stdbool.h>
+#include "binary_heap.h"
 
 /* A counting semaphore. */
 struct semaphore 
   {
     unsigned value;             /* Current value. */
-    struct list waiters;        /* List of waiting threads. */
+    struct bin_heap queue;
   };
 
 void sema_init (struct semaphore *, unsigned value);
