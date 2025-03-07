@@ -239,7 +239,7 @@ thread_unblock (struct thread *t)
   priority_queue_add(t);
   t->status = THREAD_READY;
   intr_set_level (old_level);
-  if (!priority_queue_empty() && thread_get_priority() < get_highest_priority())
+  if (thread_current() != idle_thread && t->priority > thread_get_priority())
     thread_yield();
 }
 
