@@ -30,6 +30,9 @@ static void busy_wait (int64_t loops);
 static void real_time_sleep (int64_t num, int32_t denom);
 static void real_time_delay (int64_t num, int32_t denom);
 
+void timer_wait (int64_t start, int64_t ticks);
+void timer_signal_waiters (void);
+
 // *********************************** //
 // ------------- MY CODE ------------- //
 // *********************************** //
@@ -38,6 +41,7 @@ struct timer_elem
   {
 	struct list_elem elem;
 	struct thread* thread_p;
+	int64_t end_time;
   };
 // ************************************ //
 // ---------- END OF MY CODE ---------- //
@@ -104,7 +108,7 @@ void
 timer_wait (int64_t start, int64_t ticks)
 {
   enum intr_level old_level;
-  struct timer_elem timer_elem = { .elem = {}, .thread_p = thread_current () };
+  struct timer_elem timer_elem = { .elem = {}, .thread_p = thread_current (), .end_time = start + ticks };
 
   // Enter waiting queue
   old_level = intr_disable ();
@@ -214,7 +218,8 @@ timer_signal_waiters (void)
        e = list_next (e))
     {
       struct timer_elem* timer_elem = list_entry (e, struct timer_elem, elem);
-      if (timer_elem->thread_p->status == THREAD_BLOCKED)
+      if (timer_elem->end_time >= ticks
+	  && timer_elem->thread_p->status == THREAD_BLOCKED)
 	thread_unblock (timer_elem->thread_p);
       intr_yield_on_return ();
     }
