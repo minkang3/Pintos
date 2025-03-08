@@ -336,8 +336,11 @@ thread_foreach (thread_action_func *func, void *aux)
 void
 thread_set_priority (int new_priority) 
 {
-  // TODO: Make this update the heap
+  struct thread* cur = thread_current();
+  int prev_priority = cur->priority;
   thread_current ()->priority = new_priority;
+  if (new_priority < prev_priority && new_priority < get_highest_priority())
+    thread_yield();
 }
 
 /* Returns the current thread's priority. */
