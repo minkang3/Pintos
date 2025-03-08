@@ -41,6 +41,8 @@
 #include "filesys/fsutil.h"
 #endif
 
+#include "sema_test.c"
+
 /* Page directory with kernel mappings only. */
 uint32_t *init_page_dir;
 
@@ -324,6 +326,7 @@ run_actions (char **argv)
       {"extract", 1, fsutil_extract},
       {"append", 2, fsutil_append},
 #endif
+      {"sema-test", 1, sema_test},
       {NULL, 0, NULL},
     };
 

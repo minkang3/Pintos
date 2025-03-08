@@ -115,13 +115,15 @@ sema_up (struct semaphore *sema)
   ASSERT (sema != NULL);
 
   old_level = intr_disable ();
+
+  sema->value++;
+
   if (!heap_empty(&sema->queue)) {
     //thread_unblock (list_entry (list_pop_front (&sema->waiters),
     //                            struct thread, elem));
     thread_unblock(sema_queue_pop(&sema->queue));
   }
 
-  sema->value++;
   intr_set_level (old_level);
 }
 
@@ -285,19 +287,21 @@ cond_init (struct condition *cond)
 void
 cond_wait (struct condition *cond, struct lock *lock) 
 {
-  struct semaphore waiter;
+  enum intr_level old_level; 
 
   ASSERT (cond != NULL);
   ASSERT (lock != NULL);
   ASSERT (!intr_context ());
   ASSERT (lock_held_by_current_thread (lock));
+
+  old_level = intr_disable();
   
-  sema_init (&waiter, 0);
-  //list_push_back (&cond->waiters, &waiter.elem);
-  cond_queue_add(&waiter, &cond->queue);
+  cond_queue_add(thread_current(), &cond->queue);
   lock_release (lock);
-  sema_down (&waiter);
+  thread_block();
   lock_acquire (lock);
+
+  intr_set_level(old_level);
 }
 
 /* If any threads are waiting on COND (protected by LOCK), then
@@ -310,15 +314,21 @@ cond_wait (struct condition *cond, struct lock *lock)
 void
 cond_signal (struct condition *cond, struct lock *lock UNUSED) 
 {
+  enum intr_level old_level;
+  
   ASSERT (cond != NULL);
   ASSERT (lock != NULL);
   ASSERT (!intr_context ());
   ASSERT (lock_held_by_current_thread (lock));
 
+  old_level = intr_disable();
+
   if (!heap_empty(&cond->queue)) 
     //sema_up (&list_entry (list_pop_front (&cond->waiters),
     //                      struct semaphore_elem, elem)->semaphore);
-    sema_up(cond_queue_pop(&cond->queue));
+    thread_unblock(cond_queue_pop(&cond->queue));
+
+  intr_set_level(old_level);
 }
 
 /* Wakes up all threads, if any, waiting on COND (protected by
