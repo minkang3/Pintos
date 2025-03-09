@@ -2,14 +2,18 @@
 #define PRIORITY_QUEUE_H
 
 #include "thread.h"
+#include "binary_heap.h"
 #include <stdbool.h>
 
-void priority_queue_init();
-void priority_queue_add(struct thread* t);
-struct thread* priority_queue_pop_front();
-bool priority_queue_empty();
-int get_highest_priority();
-//void print_priority_queue();
+#define HEAP_SIZE 256
+
+typedef struct bin_heap priority_queue;
+
+void pq_init(priority_queue* PQ);
+void pq_add(priority_queue* PQ, struct thread* t);
+struct thread* pq_pop_front(priority_queue* PQ);
+bool pq_empty(priority_queue* PQ);
+int pq_get_highest_priority(priority_queue* PQ);
 
 bool thread_less(void* a, void* b);
 

@@ -34,6 +34,9 @@ static struct thread *initial_thread;
 /* Lock used by allocate_tid(). */
 static struct lock tid_lock;
 
+/* Global ready queue */
+static priority_queue ready_queue;
+
 /* Stack frame for kernel_thread(). */
 struct kernel_thread_frame 
   {
@@ -68,6 +71,8 @@ static void schedule (void);
 void thread_schedule_tail (struct thread *prev);
 static tid_t allocate_tid (void);
 
+static int thread_get_highest_priority();
+
 /* Initializes the threading system by transforming the code
    that's currently running into a thread.  This can't work in
    general and it is possible in this case only because loader.S
@@ -96,7 +101,7 @@ thread_init (void)
   initial_thread->status = THREAD_RUNNING;
   initial_thread->tid = allocate_tid ();
 
-  priority_queue_init();
+  pq_init(&ready_queue);
 }
 
 /* Starts preemptive thread scheduling by enabling interrupts.
@@ -236,7 +241,7 @@ thread_unblock (struct thread *t)
 
   old_level = intr_disable ();
   ASSERT (t->status == THREAD_BLOCKED);
-  priority_queue_add(t);
+  pq_add(&ready_queue, t);
   t->status = THREAD_READY;
   intr_set_level (old_level);
   if (!intr_context() && thread_current() != idle_thread && t->priority > thread_get_priority())
@@ -309,7 +314,7 @@ thread_yield (void)
 
   old_level = intr_disable ();
   if (cur != idle_thread) 
-    priority_queue_add(cur);
+    pq_add(&ready_queue, cur);
   cur->status = THREAD_READY;
   schedule ();
   intr_set_level (old_level);
@@ -332,6 +337,13 @@ thread_foreach (thread_action_func *func, void *aux)
     }
 }
 
+/* Get the priority of thread in front of ready queue */
+int
+thread_get_highest_priority()
+{
+  return pq_get_highest_priority(&ready_queue);
+}
+
 /* Sets the current thread's priority to NEW_PRIORITY. */
 void
 thread_set_priority (int new_priority) 
@@ -339,7 +351,7 @@ thread_set_priority (int new_priority)
   struct thread* cur = thread_current();
   int prev_priority = cur->priority;
   thread_current ()->priority = new_priority;
-  if (new_priority < prev_priority && new_priority < get_highest_priority())
+  if (new_priority < prev_priority && new_priority < thread_get_highest_priority())
     thread_yield();
 }
 
@@ -495,10 +507,10 @@ alloc_frame (struct thread *t, size_t size)
 static struct thread *
 next_thread_to_run (void) 
 {
-  if (priority_queue_empty())
+  if (pq_empty(&ready_queue))
     return idle_thread;
   else
-    return priority_queue_pop_front();
+    return pq_pop_front(&ready_queue);
 }
 
 /* Completes a thread switch by activating the new thread's page
