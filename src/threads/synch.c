@@ -186,7 +186,9 @@ lock_init (struct lock *lock)
 
   lock->holder = NULL;
   lock->pri_donated = false;
-  sema_init (&lock->semaphore, 1);
+
+  lock->value = 1;
+  pq_init(&lock->queue);
 }
 
 /* Acquires LOCK, sleeping until it becomes available if
@@ -200,6 +202,8 @@ lock_init (struct lock *lock)
 void
 lock_acquire (struct lock *lock)
 {
+  enum intr_level old_level; 
+
   ASSERT (lock != NULL);
   ASSERT (!intr_context ());
   ASSERT (!lock_held_by_current_thread (lock));
@@ -210,7 +214,7 @@ lock_acquire (struct lock *lock)
 
   int cur_priority = thread_get_priority();
 
-  if (lock->semaphore.value == 0
+  if (lock->value == 0
       && lock->holder->priority < cur_priority) {
     // Donate priority
     if (lock->pri_donated == false) {
@@ -226,8 +230,17 @@ lock_acquire (struct lock *lock)
     // In sema_down, see what thread is holding the lock and donate
   }
 
-  sema_down (&lock->semaphore);
+  old_level = intr_disable();
+  while (lock->value == 0) {
+    pq_add(&lock->queue, thread_current());
+    thread_block();
+    // Add check for nested priority
+  }
+
+  lock->value--;
   lock->holder = thread_current ();
+
+  intr_set_level(old_level);
 }
 
 /* Tries to acquires LOCK and returns true if successful or false
@@ -240,13 +253,21 @@ bool
 lock_try_acquire (struct lock *lock)
 {
   bool success;
+  enum intr_level old_level;
 
   ASSERT (lock != NULL);
   ASSERT (!lock_held_by_current_thread (lock));
 
-  success = sema_try_down (&lock->semaphore);
-  if (success)
+  old_level = intr_disable();
+
+  if (lock->value == 1) {
+    lock->value = 0;
+    success = true;
     lock->holder = thread_current ();
+  } else {
+    success = false;
+  }
+
   return success;
 }
 
@@ -258,6 +279,8 @@ lock_try_acquire (struct lock *lock)
 void
 lock_release (struct lock *lock) 
 {
+  enum intr_level old_level;
+
   ASSERT (lock != NULL);
   ASSERT (lock_held_by_current_thread (lock));
 
@@ -269,7 +292,15 @@ lock_release (struct lock *lock)
     lock->pri_donated = false;
   }
 
-  sema_up (&lock->semaphore);
+  old_level = intr_disable();
+
+  lock->value = 1;
+
+  if (!pq_empty(&lock->queue)) {
+    thread_unblock(pq_pop_front(&lock->queue));
+  }
+
+  intr_set_level(old_level);
 }
 
 /* Returns true if the current thread holds LOCK, false
