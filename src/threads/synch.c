@@ -185,7 +185,7 @@ lock_init (struct lock *lock)
   ASSERT (lock != NULL);
 
   lock->holder = NULL;
-  lock->is_donated = false;
+  lock->pri_donated = false;
   sema_init (&lock->semaphore, 1);
 }
 
@@ -213,11 +213,17 @@ lock_acquire (struct lock *lock)
   if (lock->semaphore.value == 0
       && lock->holder->priority < cur_priority) {
     // Donate priority
-    if (lock->is_donated == false) {
-      lock->is_donated = true;
+    if (lock->pri_donated == false) {
+      lock->pri_donated = true;
       lock->og_priority = lock->holder->priority;
     }
     lock->holder->priority = cur_priority;
+
+    // Check if holder is also blocked by lower priority queue
+    // But how?
+    // How can i see the locks held by M thread
+    // Unblock M thread and have it execute
+    // In sema_down, see what thread is holding the lock and donate
   }
 
   sema_down (&lock->semaphore);
@@ -258,9 +264,9 @@ lock_release (struct lock *lock)
   lock->holder = NULL;
   // Check if priority has been donated to this thread
   // if it has, revert its priority
-  if (lock->is_donated) {
+  if (lock->pri_donated) {
     thread_set_priority(lock->og_priority);
-    lock->is_donated = false;
+    lock->pri_donated = false;
   }
 
   sema_up (&lock->semaphore);
