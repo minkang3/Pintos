@@ -49,7 +49,7 @@ sema_init (struct semaphore *sema, unsigned value)
 
   sema->value = value;
 
-  sema_queue_init(&sema->queue);
+  pq_init(&sema->queue);
 }
 
 /* Down or "P" operation on a semaphore.  Waits for SEMA's value
@@ -70,7 +70,7 @@ sema_down (struct semaphore *sema)
   old_level = intr_disable ();
   while (sema->value == 0) 
     {
-      sema_queue_add(thread_current(), &sema->queue);
+      pq_add(&sema->queue, thread_current());
       thread_block ();
     }
   sema->value--;
@@ -118,10 +118,10 @@ sema_up (struct semaphore *sema)
 
   sema->value++;
 
-  if (!heap_empty(&sema->queue)) {
+  if (!pq_empty(&sema->queue)) {
     //thread_unblock (list_entry (list_pop_front (&sema->waiters),
     //                            struct thread, elem));
-    thread_unblock(sema_queue_pop(&sema->queue));
+    thread_unblock(pq_pop_front(&sema->queue));
   }
 
   intr_set_level (old_level);
