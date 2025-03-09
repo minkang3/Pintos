@@ -291,7 +291,7 @@ cond_init (struct condition *cond)
 {
   ASSERT (cond != NULL);
 
-  cond_queue_init(&cond->queue);
+  pq_init(&cond->queue);
 }
 
 /* Atomically releases LOCK and waits for COND to be signaled by
@@ -326,7 +326,7 @@ cond_wait (struct condition *cond, struct lock *lock)
 
   old_level = intr_disable();
   
-  cond_queue_add(thread_current(), &cond->queue);
+  pq_add(&cond->queue, thread_current());
   lock_release (lock);
   thread_block();
   lock_acquire (lock);
@@ -356,7 +356,7 @@ cond_signal (struct condition *cond, struct lock *lock UNUSED)
   if (!heap_empty(&cond->queue)) 
     //sema_up (&list_entry (list_pop_front (&cond->waiters),
     //                      struct semaphore_elem, elem)->semaphore);
-    thread_unblock(cond_queue_pop(&cond->queue));
+    thread_unblock(pq_pop_front(&cond->queue));
 
   intr_set_level(old_level);
 }
