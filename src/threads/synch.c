@@ -203,6 +203,7 @@ void
 lock_acquire (struct lock *lock)
 {
   enum intr_level old_level; 
+  int cur_priority;
 
   ASSERT (lock != NULL);
   ASSERT (!intr_context ());
@@ -212,32 +213,52 @@ lock_acquire (struct lock *lock)
   // Before thread blocks on sema_down, check if lock is held by
   // a lower priority thread, and donate if it is
 
-  int cur_priority = thread_get_priority();
 
-  if (lock->value == 0
-      && lock->holder->priority < cur_priority) {
-    // Donate priority
-    if (lock->pri_donated == false) {
-      lock->pri_donated = true;
-      lock->og_priority = lock->holder->priority;
-    }
-    lock->holder->priority = cur_priority;
+  //if (lock->value == 0
+  //    && lock->holder->priority < cur_priority) {
+  //  // Donate priority
+  //  if (lock->pri_donated == false) {
+  //    lock->pri_donated = true;
+  //    lock->og_priority = lock->holder->priority;
+  //  }
+  //  lock->holder->priority = cur_priority;
 
-    // Check if holder is also blocked by lower priority queue
-    // But how?
-    // How can i see the locks held by M thread
-    // Unblock M thread and have it execute
-    // In sema_down, see what thread is holding the lock and donate
-  }
+  //  if (lock->holder->status == THREAD_BLOCKED) {
+  //    thread_unblock(lock->holder);
+  //  }
+
+  //  // Check if holder is also blocked by lower priority queue
+  //  // But how?
+  //  // How can i see the locks held by M thread
+  //  // Unblock M thread and have it execute
+  //  // In sema_down, see what thread is holding the lock and donate
+  //}
 
   old_level = intr_disable();
+
   while (lock->value == 0) {
-    pq_add(&lock->queue, thread_current());
+    // Donate priority
+    cur_priority = thread_get_priority();
+    if (lock->holder->priority < cur_priority) {
+      if (lock->pri_donated == false) {
+	lock->pri_donated = true;
+	lock->og_priority = lock->holder->priority;
+      }
+      lock->holder->priority = cur_priority;
+
+      // Unblock lock holder for nested priority donation
+      if (lock->holder->status == THREAD_BLOCKED) {
+        thread_unblock(lock->holder);
+	// signal_donate(lock->holder);
+      }
+    }
+
+    if (!pq_contains(&lock->queue, thread_current()))
+      pq_add(&lock->queue, thread_current());
     thread_block();
-    // Add check for nested priority
   }
 
-  lock->value--;
+  lock->value = 0;
   lock->holder = thread_current ();
 
   intr_set_level(old_level);
@@ -268,6 +289,8 @@ lock_try_acquire (struct lock *lock)
     success = false;
   }
 
+  intr_set_level(old_level);
+
   return success;
 }
 
@@ -297,7 +320,9 @@ lock_release (struct lock *lock)
   lock->value = 1;
 
   if (!pq_empty(&lock->queue)) {
-    thread_unblock(pq_pop_front(&lock->queue));
+    struct thread* front = pq_pop_front(&lock->queue);
+    if (front == THREAD_BLOCKED)
+      thread_unblock(front);
   }
 
   intr_set_level(old_level);
