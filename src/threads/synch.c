@@ -191,6 +191,22 @@ lock_init (struct lock *lock)
   pq_init(&lock->queue);
 }
 
+void
+donate_priority(struct lock* lock, struct thread* cur) {
+  if (lock->holder->priority < cur->priority) {
+    if (lock->pri_donated = false) {
+      lock->pri_donated = true;
+      lock->og_priority = lock->holder->priority;
+      lock->holder->num_donated++;
+    }
+    lock->holder->priority = cur->priority;
+
+    if (lock->holder->blocking_lock != NULL) {
+      donate_priority(lock->holder->blocking_lock, lock->holder->blocking_lock->holder);
+    }
+  }
+}
+
 /* Acquires LOCK, sleeping until it becomes available if
    necessary.  The lock must not already be held by the current
    thread.
@@ -203,60 +219,45 @@ void
 lock_acquire (struct lock *lock)
 {
   enum intr_level old_level; 
-  int cur_priority;
+  struct thread* cur;
 
   ASSERT (lock != NULL);
   ASSERT (!intr_context ());
   ASSERT (!lock_held_by_current_thread (lock));
 
-  // todo:
-  // Before thread blocks on sema_down, check if lock is held by
-  // a lower priority thread, and donate if it is
-
-
-  //if (lock->value == 0
-  //    && lock->holder->priority < cur_priority) {
-  //  // Donate priority
-  //  if (lock->pri_donated == false) {
-  //    lock->pri_donated = true;
-  //    lock->og_priority = lock->holder->priority;
-  //  }
-  //  lock->holder->priority = cur_priority;
-
-  //  if (lock->holder->status == THREAD_BLOCKED) {
-  //    thread_unblock(lock->holder);
-  //  }
-
-  //  // Check if holder is also blocked by lower priority queue
-  //  // But how?
-  //  // How can i see the locks held by M thread
-  //  // Unblock M thread and have it execute
-  //  // In sema_down, see what thread is holding the lock and donate
-  //}
-
   old_level = intr_disable();
 
+  cur = thread_current();
+  
   while (lock->value == 0) {
     // Donate priority
-    cur_priority = thread_get_priority();
-    if (lock->holder->priority < cur_priority) {
+    if (lock->holder->priority < cur->priority) {
       if (lock->pri_donated == false) {
 	lock->pri_donated = true;
 	lock->og_priority = lock->holder->priority;
+	lock->holder->num_donated++;
       }
-      lock->holder->priority = cur_priority;
+      lock->holder->priority = cur->priority;
 
-      // Unblock lock holder for nested priority donation
-      if (lock->holder->status == THREAD_BLOCKED) {
-        thread_unblock(lock->holder);
-	// signal_donate(lock->holder);
+      if (lock->holder->blocking_lock != NULL) {
+	if (lock->holder->blocking_lock->holder->priority < lock->holder->priority) {
+	  if (lock->holder->blocking_lock->pri_donated == false) {
+	    lock->holder->blocking_lock->pri_donated = true;
+	    lock->holder->blocking_lock->og_priority = lock->holder->blocking_lock->holder->priority;
+	    lock->holder->blocking_lock->holder->num_donated++;
+	  }
+	  lock->holder->blocking_lock->holder->priority = lock->holder->priority;
+	}
       }
     }
 
-    if (!pq_contains(&lock->queue, thread_current()))
-      pq_add(&lock->queue, thread_current());
+    cur->blocking_lock = lock;
+    
+    pq_add(&lock->queue, cur);
     thread_block();
   }
+
+  cur->blocking_lock = NULL;
 
   lock->value = 0;
   lock->holder = thread_current ();
@@ -303,16 +304,28 @@ void
 lock_release (struct lock *lock) 
 {
   enum intr_level old_level;
+  struct thread* cur;
 
   ASSERT (lock != NULL);
   ASSERT (lock_held_by_current_thread (lock));
 
   lock->holder = NULL;
+
+  cur = thread_current();
+
+  
   // Check if priority has been donated to this thread
   // if it has, revert its priority
   if (lock->pri_donated) {
-    thread_set_priority(lock->og_priority);
+    cur->num_donated--;
+    // TODO: Somehow check if it is donated priority from any other lock
+    // and don't revert if it has
+    // add int num_donated to thread
+    // only revert if num_donated is 0
     lock->pri_donated = false;
+    ASSERT (cur->num_donated >= 0);
+    if (cur->num_donated == 0)
+      thread_set_priority(lock->og_priority);
   }
 
   old_level = intr_disable();
@@ -320,9 +333,7 @@ lock_release (struct lock *lock)
   lock->value = 1;
 
   if (!pq_empty(&lock->queue)) {
-    struct thread* front = pq_pop_front(&lock->queue);
-    if (front == THREAD_BLOCKED)
-      thread_unblock(front);
+    thread_unblock(pq_pop_front(&lock->queue));
   }
 
   intr_set_level(old_level);
