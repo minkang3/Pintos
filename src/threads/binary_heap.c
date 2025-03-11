@@ -16,6 +16,15 @@ void heap_swap(int a, int b, struct bin_heap* heap) {
   heap->arr[b] = temp;
 }
 
+void heapify_up(int child, struct bin_heap* heap) {
+  int parent = heap_parent(child);
+  while (child > 0 && heap->less_func(heap->arr[parent], heap->arr[child])) {
+    heap_swap(child, parent, heap);
+    child = parent;
+    parent = heap_parent(child);
+  }
+}
+
 void heap_add(void* t, struct bin_heap* heap) {
   int child;
   if (heap->size == heap->cap)
@@ -64,12 +73,16 @@ bool heap_empty(struct bin_heap* heap) {
   return heap->size == 0;
 }
 
-/*
-void print_heap(struct bin_heap* heap) {
-  printf("[");
-  for (int i = 0; i < heap->size; ++i) {
-    printf("%d, ", heap->arr[i]->priority);
+void heap_resort(struct bin_heap* heap) {
+  for (int i = heap->size/2 - 1; i >= 0; --i) {
+    reheapify(i, heap);
   }
-  printf("]\n");
 }
-*/
+
+void heap_update_elem(struct bin_heap* heap, void* elem) {
+  for (int i = 0; i < heap->size; ++i) {
+    if (heap->arr[i] == elem) {
+      heapify_up(i, heap);
+    }
+  }
+}

@@ -24,5 +24,7 @@ void reheapify(int index, struct bin_heap* heap);
 void* heap_pop(struct bin_heap* heap);
 bool heap_empty(struct bin_heap* heap);
 void print_heap(struct bin_heap* heap);
+void heap_resort(struct bin_heap* heap);
+void heap_update_elem(struct bin_heap* heap, void* elem);
 
 #endif

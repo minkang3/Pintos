@@ -30,3 +30,11 @@ bool pq_empty(priority_queue* PQ) {
 int pq_get_highest_priority(priority_queue* PQ) {
   return (PQ->size > 0) ? ((struct thread*)PQ->arr[0])->priority : PRI_MIN - 1;
 }
+
+void pq_resort(priority_queue* PQ) {
+  heap_resort(PQ);
+}
+
+void pq_update_elem(priority_queue* PQ, struct thread* t) {
+  heap_update_elem(PQ, (void*)t);
+}
