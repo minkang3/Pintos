@@ -4,6 +4,7 @@ void heap_init(struct bin_heap* heap, less_func_t less_func) {
   heap->size = 0;
   heap->cap = HEAP_SIZE;
   heap->less_func = less_func;
+  heap->counter = 0;
 }
 
 int heap_parent(int child) {
@@ -31,6 +32,7 @@ void heap_add(void* t, struct bin_heap* heap) {
     return;
 
   heap->arr[heap->size] = t;
+  ((struct thread*)t)->timestamp = heap->counter++;
 
   child = heap->size;
   heap->size++;

@@ -7,7 +7,10 @@
 bool thread_less(void* a, void* b) {
   struct thread* t1 = a;
   struct thread* t2 = b;
-  return t1->priority < t2->priority;
+  if (t1->priority == t2->priority)
+    return t1->timestamp > t2->timestamp;
+  else
+    return t1->priority < t2->priority;
 }
 
 //void priority_queue_init() {

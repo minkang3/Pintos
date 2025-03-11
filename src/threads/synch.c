@@ -63,6 +63,7 @@ void
 sema_down (struct semaphore *sema) 
 {
   enum intr_level old_level;
+  struct thread* cur = thread_current();
 
   ASSERT (sema != NULL);
   ASSERT (!intr_context ());
@@ -70,9 +71,11 @@ sema_down (struct semaphore *sema)
   old_level = intr_disable ();
   while (sema->value == 0) 
     {
-      pq_add(&sema->queue, thread_current());
+      cur->blocking_sema = sema;
+      pq_add(&sema->queue, cur);
       thread_block ();
     }
+  cur->blocking_sema = NULL;
   sema->value--;
   intr_set_level (old_level);
 }
@@ -210,7 +213,7 @@ donate_priority(struct lock* lock, struct thread* cur) {
     lock->holder->priority = cur->priority;
     lock->donated_priority = cur->priority;
 
-    pq_update_elem(&lock->queue, cur);
+    synch_update_priority(lock->holder);
 
     if (lock->holder->blocking_lock != NULL) {
       donate_priority(lock->holder->blocking_lock, lock->holder);
@@ -311,8 +314,13 @@ lock_release (struct lock *lock)
 
     if (lock->donated_priority >= cur->priority) {
       if (cur->num_donated == 0) {
-	cur->priority = cur->orig_pri;
-	cur->orig_pri = -1;
+	if (cur->scheduled_pri >= 0) {
+	  cur->priority = cur->scheduled_pri;
+	  cur->scheduled_pri = -1;
+	} else {
+	  cur->priority = cur->orig_pri;
+	  cur->orig_pri = -1;
+	}
       }
       else
 	cur->priority = lock->og_priority;
@@ -437,4 +445,15 @@ cond_broadcast (struct condition *cond, struct lock *lock)
 
   while (!heap_empty(&cond->queue))
     cond_signal (cond, lock);
+}
+
+void
+synch_update_priority(struct thread* t) {
+  if (t->blocking_sema != NULL) {
+    pq_update_elem(&t->blocking_sema->queue, t);
+  } else if (t->blocking_lock != NULL) {
+    pq_update_elem(&t->blocking_lock->queue, t);
+  } else if (t->status == THREAD_READY) {
+    thread_ready_queue_update(t);
+  }
 }

@@ -14,6 +14,7 @@ struct bin_heap {
   int cap;
   int size;
   less_func_t less_func;
+  unsigned int counter;
 };
 
 void heap_init(struct bin_heap* heap, less_func_t less_func);

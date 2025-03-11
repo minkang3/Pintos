@@ -350,7 +350,11 @@ thread_set_priority (int new_priority)
 {
   struct thread* cur = thread_current();
   int prev_priority = cur->priority;
-  thread_current ()->priority = new_priority;
+  if (cur->num_donated > 0 && new_priority < cur->priority) {
+    cur->scheduled_pri = new_priority;
+  } else {
+    thread_current ()->priority = new_priority;
+  }
   if (new_priority < prev_priority && new_priority < thread_get_highest_priority())
     thread_yield();
 }
@@ -360,6 +364,11 @@ int
 thread_get_priority (void) 
 {
   return thread_current ()->priority;
+}
+
+void
+thread_ready_queue_update (struct thread* t) {
+  pq_update_elem(&ready_queue, t); 
 }
 
 /* Sets the current thread's nice value to NICE. */
@@ -479,9 +488,15 @@ init_thread (struct thread *t, const char *name, int priority)
   strlcpy (t->name, name, sizeof t->name);
   t->stack = (uint8_t *) t + PGSIZE;
   t->priority = priority;
+
   t->blocking_lock = NULL;
   t->num_donated = 0;
   t->orig_pri = -1;
+
+  t->blocking_sema = NULL;
+
+  t->scheduled_pri = -1;
+
   t->magic = THREAD_MAGIC;
 
   old_level = intr_disable ();
