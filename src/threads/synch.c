@@ -194,12 +194,23 @@ lock_init (struct lock *lock)
 void
 donate_priority(struct lock* lock, struct thread* cur) {
   if (lock->holder->priority < cur->priority) {
-    if (lock->pri_donated == false) {
-      lock->pri_donated = true;
-      lock->og_priority = lock->holder->priority;
-      //lock->holder->num_donated++;
+    if (lock->holder->orig_pri < 0) {
+      //lock->pri_donated = true;
+      //lock->og_priority = lock->holder->priority;
+      lock->holder->orig_pri = lock->holder->priority;
     }
+    // Count number of unique locks per thread
+    if (lock->pri_donated == false) {
+      lock->og_priority = lock->holder->priority;
+
+      lock->holder->num_donated++;
+      lock->pri_donated = true;
+    }
+
     lock->holder->priority = cur->priority;
+    lock->donated_priority = cur->priority;
+
+    pq_update_elem(&lock->queue, cur);
 
     if (lock->holder->blocking_lock != NULL) {
       donate_priority(lock->holder->blocking_lock, lock->holder);
@@ -286,26 +297,34 @@ void
 lock_release (struct lock *lock) 
 {
   enum intr_level old_level;
-  struct thread* cur;
+  struct thread* cur = thread_current();
 
   ASSERT (lock != NULL);
   ASSERT (lock_held_by_current_thread (lock));
 
-  lock->holder = NULL;
-
-  cur = thread_current();
-
   // Check if priority has been donated
   if (lock->pri_donated) {
-    //cur->num_donated--;
-    lock->pri_donated = false;
-    //ASSERT (cur->num_donated >= 0);
+    //ASSERT (cur->num_donated > 0);
+    cur->num_donated--;
     //if (cur->num_donated == 0)
-    thread_set_priority(lock->og_priority);
+    //  thread_set_priority(cur->orig_pri);
+
+    if (lock->donated_priority >= cur->priority) {
+      if (cur->num_donated == 0) {
+	cur->priority = cur->orig_pri;
+	cur->orig_pri = -1;
+      }
+      else
+	cur->priority = lock->og_priority;
+
+    }
+
+    lock->pri_donated = false;
   }
 
   old_level = intr_disable();
 
+  lock->holder = NULL;
   lock->value = 1;
 
   if (!pq_empty(&lock->queue)) {

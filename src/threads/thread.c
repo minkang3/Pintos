@@ -481,6 +481,7 @@ init_thread (struct thread *t, const char *name, int priority)
   t->priority = priority;
   t->blocking_lock = NULL;
   t->num_donated = 0;
+  t->orig_pri = -1;
   t->magic = THREAD_MAGIC;
 
   old_level = intr_disable ();
@@ -572,7 +573,8 @@ static void
 schedule (void) 
 {
   struct thread *cur = running_thread ();
-  struct thread *next = next_thread_to_run ();
+  volatile struct thread *next = next_thread_to_run ();
+  volatile struct thread *next_thread = next;
   struct thread *prev = NULL;
 
   ASSERT (intr_get_level () == INTR_OFF);

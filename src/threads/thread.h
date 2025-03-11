@@ -96,6 +96,7 @@ struct thread
 
     struct lock* blocking_lock;
     int num_donated;
+    int orig_pri;
 
 #ifdef USERPROG
     /* Owned by userprog/process.c. */

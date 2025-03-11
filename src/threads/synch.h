@@ -28,6 +28,7 @@ struct lock
     // TODO: Change og_priority to be neg if pri not donated
     bool pri_donated;
     int og_priority;
+    int donated_priority;
   };
 
 void lock_init (struct lock *);
