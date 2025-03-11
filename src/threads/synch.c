@@ -163,7 +163,7 @@ sema_test_helper (void *sema_)
       sema_up (&sema[1]);
     }
 }
-
+
 /* Initializes LOCK.  A lock can be held by at most a single
    thread at any given time.  Our locks are not "recursive", that
    is, it is an error for the thread currently holding a lock to
@@ -194,15 +194,15 @@ lock_init (struct lock *lock)
 void
 donate_priority(struct lock* lock, struct thread* cur) {
   if (lock->holder->priority < cur->priority) {
-    if (lock->pri_donated = false) {
+    if (lock->pri_donated == false) {
       lock->pri_donated = true;
       lock->og_priority = lock->holder->priority;
-      lock->holder->num_donated++;
+      //lock->holder->num_donated++;
     }
     lock->holder->priority = cur->priority;
 
     if (lock->holder->blocking_lock != NULL) {
-      donate_priority(lock->holder->blocking_lock, lock->holder->blocking_lock->holder);
+      donate_priority(lock->holder->blocking_lock, lock->holder);
     }
   }
 }
@@ -231,28 +231,10 @@ lock_acquire (struct lock *lock)
   
   while (lock->value == 0) {
     // Donate priority
-    if (lock->holder->priority < cur->priority) {
-      if (lock->pri_donated == false) {
-	lock->pri_donated = true;
-	lock->og_priority = lock->holder->priority;
-	lock->holder->num_donated++;
-      }
-      lock->holder->priority = cur->priority;
-
-      if (lock->holder->blocking_lock != NULL) {
-	if (lock->holder->blocking_lock->holder->priority < lock->holder->priority) {
-	  if (lock->holder->blocking_lock->pri_donated == false) {
-	    lock->holder->blocking_lock->pri_donated = true;
-	    lock->holder->blocking_lock->og_priority = lock->holder->blocking_lock->holder->priority;
-	    lock->holder->blocking_lock->holder->num_donated++;
-	  }
-	  lock->holder->blocking_lock->holder->priority = lock->holder->priority;
-	}
-      }
-    }
+    donate_priority(lock, cur);
 
     cur->blocking_lock = lock;
-    
+
     pq_add(&lock->queue, cur);
     thread_block();
   }
@@ -265,7 +247,7 @@ lock_acquire (struct lock *lock)
   intr_set_level(old_level);
 }
 
-/* Tries to acquires LOCK and returns true if successful or false
+/* Tries to acquires LOCK and returns true if successful or false{{{
    on failure.  The lock must not already be held by the current
    thread.
 
@@ -293,7 +275,7 @@ lock_try_acquire (struct lock *lock)
   intr_set_level(old_level);
 
   return success;
-}
+}/*}}}*/
 
 /* Releases LOCK, which must be owned by the current thread.
 
@@ -313,19 +295,13 @@ lock_release (struct lock *lock)
 
   cur = thread_current();
 
-  
-  // Check if priority has been donated to this thread
-  // if it has, revert its priority
+  // Check if priority has been donated
   if (lock->pri_donated) {
-    cur->num_donated--;
-    // TODO: Somehow check if it is donated priority from any other lock
-    // and don't revert if it has
-    // add int num_donated to thread
-    // only revert if num_donated is 0
+    //cur->num_donated--;
     lock->pri_donated = false;
-    ASSERT (cur->num_donated >= 0);
-    if (cur->num_donated == 0)
-      thread_set_priority(lock->og_priority);
+    //ASSERT (cur->num_donated >= 0);
+    //if (cur->num_donated == 0)
+    thread_set_priority(lock->og_priority);
   }
 
   old_level = intr_disable();
