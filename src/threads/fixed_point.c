@@ -20,7 +20,7 @@ fixed_point fp_from_frac(int num, int dem) {
     fixed_point fp_num = fp_from_int(num);
     fixed_point fp_dem = fp_from_int(dem);
 
-    return ((int64_t)num * f) / dem;
+    return ((int64_t)fp_num * f) / fp_dem;
 }
 
 fixed_point fp_add(fixed_point x, fixed_point y) {

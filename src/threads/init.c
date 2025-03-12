@@ -326,7 +326,7 @@ run_actions (char **argv)
       {"extract", 1, fsutil_extract},
       {"append", 2, fsutil_append},
 #endif
-      {"sema-test", 1, sema_test},
+      {"mlfq-test", 1, mlfq_test},
       {NULL, 0, NULL},
     };
 

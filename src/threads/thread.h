@@ -104,6 +104,8 @@ struct thread
 
     unsigned int timestamp; // to ensure fifo behavior on priority queue
 
+    int nice;
+
 #ifdef USERPROG
     /* Owned by userprog/process.c. */
     uint32_t *pagedir;                  /* Page directory. */

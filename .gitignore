@@ -1,3 +1,4 @@
 bin/
 misc/
 src/p0/
+src/threads/bin_heap_files/*

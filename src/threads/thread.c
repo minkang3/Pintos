@@ -60,6 +60,8 @@ static unsigned thread_ticks;   /* # of timer ticks since last yield. */
    Controlled by kernel command-line option "-o mlfqs". */
 bool thread_mlfqs;
 
+extern int ready_threads;
+
 static void kernel_thread (thread_func *, void *aux);
 
 static void idle (void *aux UNUSED);
@@ -97,16 +99,17 @@ thread_init (void)
   list_init (&all_list);
 
   /* Set up a thread structure for the running thread. */
-  if (!thread_mlfqs)
-    initial_thread = running_thread ();
-  else
-    mlfq_init();
+  initial_thread = running_thread ();
     
   init_thread (initial_thread, "main", PRI_DEFAULT);
   initial_thread->status = THREAD_RUNNING;
   initial_thread->tid = allocate_tid ();
 
-  pq_init(&ready_queue);
+  if (!thread_mlfqs)
+    pq_init(&ready_queue);
+  else
+    mlfq_init();
+  load_avg = 0;
 }
 
 /* Starts preemptive thread scheduling by enabling interrupts.
@@ -222,10 +225,13 @@ thread_create (const char *name, int priority,
 void
 thread_block (void) 
 {
+  struct thread* cur = thread_current();
   ASSERT (!intr_context ());
   ASSERT (intr_get_level () == INTR_OFF);
 
-  thread_current ()->status = THREAD_BLOCKED;
+  cur->status = THREAD_BLOCKED;
+  if (cur != idle_thread)
+    ready_threads--;
   schedule ();
 }
 
@@ -389,19 +395,16 @@ thread_ready_queue_update (struct thread* t) {
 
 /* Sets the current thread's nice value to NICE. */
 void
-thread_set_nice (int nice UNUSED) 
+thread_set_nice (int nice) 
 {
-  // TODO
-  /* Not yet implemented. */
+  thread_current()->nice = nice;
 }
 
 /* Returns the current thread's nice value. */
 int
 thread_get_nice (void) 
 {
-  // TODO
-  /* Not yet implemented. */
-  return 0;
+  return thread_current()->nice;
 }
 
 /* Returns 100 times the system load average. */
@@ -516,6 +519,11 @@ init_thread (struct thread *t, const char *name, int priority)
 
   t->scheduled_pri = -1;
 
+  if (is_thread(running_thread))
+    t->nice = thread_current()->nice;
+  else
+    t->nice = 0;
+
   t->magic = THREAD_MAGIC;
 
   old_level = intr_disable ();
@@ -550,7 +558,10 @@ next_thread_to_run (void)
     else
       return pq_pop_front(&ready_queue);
   } else {
-    // TODO
+    if (mlfq_empty())
+      return idle_thread;
+    else
+      return mlfq_get_next();
   }
 }
 

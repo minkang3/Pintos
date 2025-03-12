@@ -7,6 +7,7 @@
 #include "threads/interrupt.h"
 #include "threads/synch.h"
 #include "threads/thread.h"
+#include "threads/mlfq.h"
   
 /* See [8254] for hardware details of the 8254 timer chip. */
 
@@ -231,6 +232,10 @@ static void
 timer_interrupt (struct intr_frame *args UNUSED)
 {
   ticks++;
+
+  if (ticks % TIMER_FREQ == 0) {
+    update_load_avg();
+  }
 
   timer_signal_waiters ();
 
