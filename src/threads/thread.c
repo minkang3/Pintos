@@ -508,8 +508,6 @@ init_thread (struct thread *t, const char *name, int priority)
   t->status = THREAD_BLOCKED;
   strlcpy (t->name, name, sizeof t->name);
   t->stack = (uint8_t *) t + PGSIZE;
-  if (!thread_mlfqs)
-    t->priority = priority;
 
   t->blocking_lock = NULL;
   t->num_donated = 0;
@@ -528,6 +526,11 @@ init_thread (struct thread *t, const char *name, int priority)
     t->nice = 0;
     t->recent_cpu = 0;
   }
+
+  if (!thread_mlfqs)
+    t->priority = priority;
+  else
+    calc_pri(t);
 
   t->magic = THREAD_MAGIC;
 

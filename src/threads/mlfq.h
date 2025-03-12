@@ -22,5 +22,6 @@ bool mlfq_empty(void);
 void update_load_avg(void);
 void recalc_recent_cpu_all(void);
 void recalc_recent_cpu(struct thread* t);
+void recalc_priority_all(void);
 
 #endif

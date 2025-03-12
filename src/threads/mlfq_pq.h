@@ -19,8 +19,10 @@ typedef struct mlfq_pq {
 struct queue {
   int priority;
   bool ready; // Maybe?
-  struct list fifo;
+  struct list lst;
 };
+
+bool queue_less(void* a, void* b);
 
 void mpq_init(mlfq_pq* mpq);
 void mpq_add(mlfq_pq* mpq, struct queue* q);
@@ -30,6 +32,10 @@ int mpq_get_highest_priority(mlfq_pq* mpq);
 void mpq_resort(mlfq_pq* mpq);
 void mpq_update_elem(mlfq_pq* mpq, struct queue* q);
 
-bool queue_less(void* a, void* b);
+/*
+void queue_add(struct queue* q, struct thread* t);
+void queue_empty(struct queue* q);
+*/
+
 
 #endif

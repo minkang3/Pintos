@@ -241,6 +241,11 @@ timer_interrupt (struct intr_frame *args UNUSED)
     recalc_recent_cpu_all();
   }
 
+  if (ticks % 4 == 0) {
+    //TODO
+    // recalc_priority_all();
+  }
+
   timer_signal_waiters ();
 
   thread_tick ();
