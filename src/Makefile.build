@@ -28,6 +28,7 @@ threads_SRC += threads/priority_queue.c
 threads_SRC += threads/synch_queues.c
 threads_SRC += threads/mlfq.c
 threads_SRC += threads/mlfq_pq.c
+threads_SRC += threads/fixed_point.c
 
 # Device driver code.
 devices_SRC  = devices/pit.c		# Programmable interrupt timer chip.
