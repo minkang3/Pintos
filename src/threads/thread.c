@@ -24,7 +24,7 @@
 
 /* List of all processes.  Processes are added to this list
    when they are first scheduled and removed when they exit. */
-static struct list all_list;
+struct list all_list;
 
 /* Idle thread. */
 static struct thread *idle_thread;
@@ -419,8 +419,7 @@ thread_get_load_avg (void)
 int
 thread_get_recent_cpu (void) 
 {
-  /* Not yet implemented. */
-  return 0;
+  return fp_to_int(thread_current()->recent_cpu * 100);
 }
 
 /* Idle thread.  Executes when no other thread is ready to run.
@@ -499,6 +498,7 @@ static void
 init_thread (struct thread *t, const char *name, int priority)
 {
   enum intr_level old_level;
+  struct thread* cur;
 
   ASSERT (t != NULL);
   ASSERT (PRI_MIN <= priority && priority <= PRI_MAX);
@@ -519,10 +519,15 @@ init_thread (struct thread *t, const char *name, int priority)
 
   t->scheduled_pri = -1;
 
-  if (is_thread(running_thread))
-    t->nice = thread_current()->nice;
-  else
+  // If running thread isn't initial thread
+  if (is_thread(running_thread)) {
+    cur = thread_current();
+    t->nice = cur->nice;
+    t->recent_cpu = cur->recent_cpu;
+  } else {
     t->nice = 0;
+    t->recent_cpu = 0;
+  }
 
   t->magic = THREAD_MAGIC;
 

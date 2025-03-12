@@ -26,4 +26,6 @@ fixed_point fp_div_int(fixed_point x, int n);
 
 int fp_to_int(fixed_point x);
 
+void fp_inc(fixed_point* x);
+
 #endif

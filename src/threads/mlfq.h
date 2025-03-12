@@ -20,5 +20,7 @@ void mlfq_queue_init(struct queue* q, int priority);
 void mlfq_add(struct thread* t);
 bool mlfq_empty(void);
 void update_load_avg(void);
+void recalc_recent_cpu_all(void);
+void recalc_recent_cpu(struct thread* t);
 
 #endif

@@ -2,6 +2,8 @@
 #include "threads/mlfq_pq.h"
 #include "threads/priority_queue.h"
 
+extern struct list all_list;
+
 static struct mlfq mlfq;
 static priority_queue temp_ready_queue;
 
@@ -50,4 +52,19 @@ void update_load_avg(void) {
 		fp_mult_int(
 		  fp_from_frac(1, 60),
 		  ready_threads));
+}
+
+void recalc_recent_cpu_all(void) {
+  struct list_elem *e;
+
+  for (e = list_begin (&all_list); e != list_end (&all_list);
+       e = list_next (e)) {
+    struct thread *t = list_entry (e, struct thread, allelem);
+    recalc_recent_cpu(t);
+  }
+}
+
+void recalc_recent_cpu(struct thread* t) {
+  fixed_point coeff = fp_div(2 * load_avg, fp_add(2 * load_avg, 1));
+  t->recent_cpu = fp_add_int(fp_mult(coeff, t->recent_cpu), t->nice);
 }

@@ -4,6 +4,7 @@
 #include <debug.h>
 #include <list.h>
 #include <stdint.h>
+#include "threads/fixed_point.h"
 //#include "threads/synch.h"
 
 /* States in a thread's life cycle. */
@@ -105,6 +106,7 @@ struct thread
     unsigned int timestamp; // to ensure fifo behavior on priority queue
 
     int nice;
+    fixed_point recent_cpu;
 
 #ifdef USERPROG
     /* Owned by userprog/process.c. */
