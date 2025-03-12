@@ -1,4 +1,5 @@
 #include "mlfq_pq.h"
+#include "mlfq.h"
 #include <stdio.h>
 
 bool queue_less(void* a, void* b) {
@@ -12,7 +13,7 @@ void mpq_init(mlfq_pq* mpq) {
   heap_init(mpq, queue_less, NUM_PRIORITIES);
 }
 
-void pq_add(mlfq_pq* mpq, struct queue* q) {
+void mpq_add(mlfq_pq* mpq, struct queue* q) {
   heap_thread_add((void*)q, mpq);
 }
 

@@ -33,6 +33,8 @@
 #include "threads/thread.h"
 #include "threads/synch_queues.h"
 
+extern bool thread_mlfqs;
+
 /* Initializes semaphore SEMA to VALUE.  A semaphore is a
    nonnegative integer along with two atomic operators for
    manipulating it:
@@ -245,7 +247,8 @@ lock_acquire (struct lock *lock)
   
   while (lock->value == 0) {
     // Donate priority
-    donate_priority(lock, cur);
+    if (!thread_mlfqs)
+      donate_priority(lock, cur);
 
     cur->blocking_lock = lock;
 
@@ -306,7 +309,7 @@ lock_release (struct lock *lock)
   ASSERT (lock_held_by_current_thread (lock));
 
   // Check if priority has been donated
-  if (lock->pri_donated) {
+  if (!thread_mlfqs && lock->pri_donated) {
     //ASSERT (cur->num_donated > 0);
     cur->num_donated--;
     //if (cur->num_donated == 0)

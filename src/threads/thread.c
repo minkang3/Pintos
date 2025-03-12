@@ -12,6 +12,7 @@
 #include "threads/synch.h"
 #include "threads/vaddr.h"
 #include "priority_queue.h"
+#include "threads/mlfq.h"
 #ifdef USERPROG
 #include "userprog/process.h"
 #endif
@@ -98,8 +99,8 @@ thread_init (void)
   /* Set up a thread structure for the running thread. */
   if (!thread_mlfqs)
     initial_thread = running_thread ();
-  //else
-  //  mlfq_init();
+  else
+    mlfq_init();
     
   init_thread (initial_thread, "main", PRI_DEFAULT);
   initial_thread->status = THREAD_RUNNING;
@@ -245,7 +246,10 @@ thread_unblock (struct thread *t)
 
   old_level = intr_disable ();
   ASSERT (t->status == THREAD_BLOCKED);
-  pq_add(&ready_queue, t);
+  if (!thread_mlfqs)
+    pq_add(&ready_queue, t);
+  else
+    mlfq_add(t); // TODO
   t->status = THREAD_READY;
   intr_set_level (old_level);
   if (!intr_context() && thread_current() != idle_thread && t->priority > thread_get_priority())
@@ -317,8 +321,12 @@ thread_yield (void)
   ASSERT (!intr_context ());
 
   old_level = intr_disable ();
-  if (cur != idle_thread) 
-    pq_add(&ready_queue, cur);
+  if (cur != idle_thread) {
+    if (!thread_mlfqs)
+      pq_add(&ready_queue, cur);
+    else
+      mlfq_add(cur); // TODO
+  }
   cur->status = THREAD_READY;
   schedule ();
   intr_set_level (old_level);
@@ -352,6 +360,8 @@ thread_get_highest_priority()
 void
 thread_set_priority (int new_priority) 
 {
+  if (thread_mlfqs)
+    return;
   struct thread* cur = thread_current();
   int prev_priority = cur->priority;
   if (cur->num_donated > 0 && new_priority < cur->priority) {
@@ -367,6 +377,8 @@ thread_set_priority (int new_priority)
 int
 thread_get_priority (void) 
 {
+  // TODO maybe change
+  // mlfq_get_priority(thread_current());
   return thread_current ()->priority;
 }
 
@@ -379,6 +391,7 @@ thread_ready_queue_update (struct thread* t) {
 void
 thread_set_nice (int nice UNUSED) 
 {
+  // TODO
   /* Not yet implemented. */
 }
 
@@ -386,6 +399,7 @@ thread_set_nice (int nice UNUSED)
 int
 thread_get_nice (void) 
 {
+  // TODO
   /* Not yet implemented. */
   return 0;
 }
@@ -491,7 +505,8 @@ init_thread (struct thread *t, const char *name, int priority)
   t->status = THREAD_BLOCKED;
   strlcpy (t->name, name, sizeof t->name);
   t->stack = (uint8_t *) t + PGSIZE;
-  t->priority = priority;
+  if (!thread_mlfqs)
+    t->priority = priority;
 
   t->blocking_lock = NULL;
   t->num_donated = 0;
@@ -529,10 +544,14 @@ alloc_frame (struct thread *t, size_t size)
 static struct thread *
 next_thread_to_run (void) 
 {
-  if (pq_empty(&ready_queue))
-    return idle_thread;
-  else
-    return pq_pop_front(&ready_queue);
+  if (!thread_mlfqs) {
+    if (pq_empty(&ready_queue))
+      return idle_thread;
+    else
+      return pq_pop_front(&ready_queue);
+  } else {
+    // TODO
+  }
 }
 
 /* Completes a thread switch by activating the new thread's page

@@ -7,7 +7,7 @@
 
 #define PQ_SIZE 256
 
-typedef struct {
+typedef struct priority_queue {
   void* arr[PQ_SIZE];
   int cap;
   int size;
