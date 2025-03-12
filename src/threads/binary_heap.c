@@ -1,8 +1,8 @@
 #include "binary_heap.h"
 
-void heap_init(struct bin_heap* heap, less_func_t less_func) {
+void heap_init(struct bin_heap* heap, less_func_t less_func, int cap) {
   heap->size = 0;
-  heap->cap = HEAP_SIZE;
+  heap->cap = cap;
   heap->less_func = less_func;
   heap->counter = 0;
 }
@@ -26,7 +26,7 @@ void heapify_up(int child, struct bin_heap* heap) {
   }
 }
 
-void heap_add(void* t, struct bin_heap* heap) {
+void heap_thread_add(void* t, struct bin_heap* heap) {
   int child;
   if (heap->size == heap->cap)
     return;

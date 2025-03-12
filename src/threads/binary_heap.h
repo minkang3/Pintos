@@ -2,6 +2,7 @@
 #define BINARY_HEAP_H
 
 #include "thread.h"
+#include "binary_heap.h"
 #include <stdio.h>
 #include <stdbool.h>
 
@@ -17,10 +18,10 @@ struct bin_heap {
   unsigned int counter;
 };
 
-void heap_init(struct bin_heap* heap, less_func_t less_func);
+void heap_init(struct bin_heap* heap, less_func_t less_func, int cap);
 int heap_parent(int child);
 void heap_swap(int a, int b, struct bin_heap* heap);
-void heap_add(void* t, struct bin_heap* heap);
+void heap_thread_add(void* t, struct bin_heap* heap);
 void reheapify(int index, struct bin_heap* heap);
 void* heap_pop(struct bin_heap* heap);
 bool heap_empty(struct bin_heap* heap);

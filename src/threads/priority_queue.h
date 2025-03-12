@@ -5,9 +5,15 @@
 #include "binary_heap.h"
 #include <stdbool.h>
 
-#define HEAP_SIZE 256
+#define PQ_SIZE 256
 
-typedef struct bin_heap priority_queue;
+typedef struct {
+  void* arr[PQ_SIZE];
+  int cap;
+  int size;
+  less_func_t less_func;
+  unsigned int counter;
+} priority_queue;
 
 void pq_init(priority_queue* PQ);
 void pq_add(priority_queue* PQ, struct thread* t);

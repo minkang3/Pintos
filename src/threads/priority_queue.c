@@ -2,8 +2,6 @@
 #include "binary_heap.h"
 #include <stdio.h>
 
-#define HEAP_SIZE 256
-
 bool thread_less(void* a, void* b) {
   struct thread* t1 = a;
   struct thread* t2 = b;
@@ -13,13 +11,12 @@ bool thread_less(void* a, void* b) {
     return t1->priority < t2->priority;
 }
 
-//void priority_queue_init() {
 void pq_init(priority_queue* PQ) {
-  heap_init(PQ, thread_less);
+  heap_init(PQ, thread_less, PQ_SIZE);
 }
 
 void pq_add(priority_queue* PQ, struct thread* t) {
-  heap_add((void*)t, PQ);
+  heap_thread_add((void*)t, PQ);
 }
 
 struct thread* pq_pop_front(priority_queue* PQ) {
