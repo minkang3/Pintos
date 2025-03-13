@@ -26,6 +26,8 @@ static int64_t ticks;
    Initialized by timer_calibrate(). */
 static unsigned loops_per_tick;
 
+extern bool thread_mlfqs;
+
 static intr_handler_func timer_interrupt;
 static bool too_many_loops (unsigned loops);
 static void busy_wait (int64_t loops);
@@ -220,7 +222,7 @@ timer_signal_waiters (void)
        e = list_next (e))
     {
       struct timer_elem* timer_elem = list_entry (e, struct timer_elem, elem);
-      if (timer_elem->end_time >= ticks
+      if (timer_elem->end_time <= ticks
 	  && timer_elem->thread_p->status == THREAD_BLOCKED)
 	thread_unblock (timer_elem->thread_p);
       intr_yield_on_return ();
@@ -234,16 +236,17 @@ timer_interrupt (struct intr_frame *args UNUSED)
 {
   ticks++;
 
-  fp_inc(&thread_current()->recent_cpu);
+  if (thread_mlfqs) {
+    fp_inc(&thread_current()->recent_cpu);
 
-  if (ticks % TIMER_FREQ == 0) {
-    update_load_avg();
-    recalc_recent_cpu_all();
-  }
+    if (ticks % TIMER_FREQ == 0) {
+      update_load_avg();
+      recalc_recent_cpu_all();
+    }
 
-  if (ticks % 4 == 0) {
-    //TODO
-    // recalc_priority_all();
+    if (ticks % 4 == 0) {
+      recalc_priority_all();
+    }
   }
 
   timer_signal_waiters ();

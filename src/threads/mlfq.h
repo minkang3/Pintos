@@ -5,7 +5,7 @@
 #include "threads/mlfq_pq.h"
 #include "fixed_point.h"
 
-#define NUM_QUEUES PRI_MAX - PRI_MIN + 1
+#define NUM_QUEUES 64
 
 fixed_point load_avg;
 int ready_threads;

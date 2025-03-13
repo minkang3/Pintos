@@ -252,11 +252,12 @@ thread_unblock (struct thread *t)
 
   old_level = intr_disable ();
   ASSERT (t->status == THREAD_BLOCKED);
+  t->status = THREAD_READY;
   if (!thread_mlfqs)
     pq_add(&ready_queue, t);
   else
     mlfq_add(t); // TODO
-  t->status = THREAD_READY;
+  ready_threads++;
   intr_set_level (old_level);
   if (!intr_context() && thread_current() != idle_thread && t->priority > thread_get_priority())
     thread_yield();
@@ -312,6 +313,7 @@ thread_exit (void)
   intr_disable ();
   list_remove (&thread_current()->allelem);
   thread_current ()->status = THREAD_DYING;
+  ready_threads--;
   schedule ();
   NOT_REACHED ();
 }
@@ -327,13 +329,15 @@ thread_yield (void)
   ASSERT (!intr_context ());
 
   old_level = intr_disable ();
+
+  cur->status = THREAD_READY;
+
   if (cur != idle_thread) {
     if (!thread_mlfqs)
       pq_add(&ready_queue, cur);
     else
       mlfq_add(cur); // TODO
   }
-  cur->status = THREAD_READY;
   schedule ();
   intr_set_level (old_level);
 }
@@ -411,8 +415,7 @@ thread_get_nice (void)
 int
 thread_get_load_avg (void) 
 {
-  /* Not yet implemented. */
-  return 0;
+  return fp_to_int(load_avg * 100);
 }
 
 /* Returns 100 times the current thread's recent_cpu value. */

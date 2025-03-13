@@ -14,11 +14,19 @@ void mpq_init(mlfq_pq* mpq) {
 }
 
 void mpq_add(mlfq_pq* mpq, struct queue* q) {
-  heap_thread_add((void*)q, mpq);
+  q->active = true;
+  heap_add((void*)q, mpq);
 }
 
 struct queue* mpq_pop_front(mlfq_pq* mpq) {
-  return (struct queue*)heap_pop(mpq);
+  struct queue* q = heap_pop(mpq);
+  q->active = false;
+  return q;
+}
+
+struct queue* mpq_peek_front(mlfq_pq* mpq) {
+  struct queue* q = heap_peek(mpq);
+  return q;
 }
 
 bool mpq_empty(mlfq_pq* mpq) {

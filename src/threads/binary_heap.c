@@ -37,7 +37,22 @@ void heap_thread_add(void* t, struct bin_heap* heap) {
   child = heap->size;
   heap->size++;
 
-  //while (child != 0 && heap->arr[heap_parent(child)]->priority < heap->arr[child]->priority) {
+  while (child != 0 && heap->less_func(heap->arr[heap_parent(child)], heap->arr[child])) {
+    heap_swap(child, heap_parent(child), heap);
+    child = heap_parent(child);
+  }
+}
+
+void heap_add(void* t, struct bin_heap* heap) {
+  int child;
+  if (heap->size == heap->cap)
+    return;
+
+  heap->arr[heap->size] = t;
+
+  child = heap->size;
+  heap->size++;
+
   while (child != 0 && heap->less_func(heap->arr[heap_parent(child)], heap->arr[child])) {
     heap_swap(child, heap_parent(child), heap);
     child = heap_parent(child);
@@ -69,6 +84,11 @@ void* heap_pop(struct bin_heap* heap) {
   reheapify(0, heap);
 
   return ret;
+}
+
+void* heap_peek(struct bin_heap* heap) {
+  if (heap->size <= 0) return NULL;
+  return heap->arr[0];
 }
 
 bool heap_empty(struct bin_heap* heap) {
