@@ -28,6 +28,8 @@ static unsigned loops_per_tick;
 
 extern bool thread_mlfqs;
 
+extern struct thread* idle_thread;
+
 static intr_handler_func timer_interrupt;
 static bool too_many_loops (unsigned loops);
 static void busy_wait (int64_t loops);
@@ -237,7 +239,10 @@ timer_interrupt (struct intr_frame *args UNUSED)
   ticks++;
 
   if (thread_mlfqs) {
-    fp_inc(&thread_current()->recent_cpu);
+    if (thread_current() != idle_thread)
+      fp_inc(&thread_current()->recent_cpu);
+    // try inc by 1
+    // add check for idle
 
     if (ticks % TIMER_FREQ == 0) {
       update_load_avg();

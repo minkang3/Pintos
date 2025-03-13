@@ -27,7 +27,7 @@
 struct list all_list;
 
 /* Idle thread. */
-static struct thread *idle_thread;
+struct thread *idle_thread;
 
 /* Initial thread, the thread running init.c:main(). */
 static struct thread *initial_thread;
@@ -521,7 +521,7 @@ init_thread (struct thread *t, const char *name, int priority)
   t->scheduled_pri = -1;
 
   // If running thread isn't initial thread
-  if (is_thread(running_thread)) {
+  if (is_thread(running_thread())) {
     cur = thread_current();
     t->nice = cur->nice;
     t->recent_cpu = cur->recent_cpu;
@@ -560,8 +560,9 @@ alloc_frame (struct thread *t, size_t size)
    empty.  (If the running thread can continue running, then it
    will be in the run queue.)  If the run queue is empty, return
    idle_thread. */
+__attribute__((noinline))
 static struct thread *
-next_thread_to_run (void) 
+next_thread_to_run (void)
 {
   if (!thread_mlfqs) {
     if (pq_empty(&ready_queue))

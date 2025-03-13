@@ -42,7 +42,14 @@ void mlfq_remove(struct thread* t) {
 bool mlfq_empty(void) {
 // TODO Maybe instead of this, pop all empty queues first
 // and only return true if after that its empty
-  return mpq_empty(&mlfq.mpq);
+  struct queue* queue;
+  while (!mpq_empty(&mlfq.mpq)) {
+    queue = mpq_peek_front(&mlfq.mpq);
+    if (!list_empty(&queue->lst))
+      return false;
+    mpq_pop_front(&mlfq.mpq);
+  }
+  return true;
 }
 
 struct thread* mlfq_get_next(void) {
@@ -91,7 +98,7 @@ void recalc_recent_cpu_all(void) {
 }
 
 void recalc_recent_cpu(struct thread* t) {
-  fixed_point coeff = fp_div(2 * load_avg, fp_add(2 * load_avg, 1));
+  fixed_point coeff = fp_div(2 * load_avg, fp_add_int(2 * load_avg, 1));
   t->recent_cpu = fp_add_int(fp_mult(coeff, t->recent_cpu), t->nice);
 }
 
