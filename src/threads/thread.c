@@ -475,6 +475,7 @@ kernel_thread (thread_func *function, void *aux)
 }
 
 /* Returns the running thread. */
+__attribute__((noinline))
 struct thread *
 running_thread (void) 
 {

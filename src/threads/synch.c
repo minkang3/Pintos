@@ -51,7 +51,8 @@ sema_init (struct semaphore *sema, unsigned value)
 
   sema->value = value;
 
-  pq_init(&sema->queue);
+  //pq_init(&sema->queue);
+  list_init(&sema->waiters);
 }
 
 /* Down or "P" operation on a semaphore.  Waits for SEMA's value
@@ -74,7 +75,9 @@ sema_down (struct semaphore *sema)
   while (sema->value == 0) 
     {
       cur->blocking_sema = sema;
-      pq_add(&sema->queue, cur);
+      //pq_add(&sema->queue, cur);
+      //list_insert_ordered(&sema->waiters, &cur->elem);
+      list_push_back(&sema->waiters, &cur->elem);
       thread_block ();
     }
   cur->blocking_sema = NULL;
@@ -123,10 +126,11 @@ sema_up (struct semaphore *sema)
 
   sema->value++;
 
-  if (!pq_empty(&sema->queue)) {
-    //thread_unblock (list_entry (list_pop_front (&sema->waiters),
-    //                            struct thread, elem));
-    thread_unblock(pq_pop_front(&sema->queue));
+  //if (!pq_empty(&sema->queue)) {
+  if (!list_empty(&sema->waiters)) {
+    thread_unblock (list_entry (list_pop_front (&sema->waiters),
+                                struct thread, elem));
+    //thread_unblock(pq_pop_front(&sema->queue));
   }
 
   intr_set_level (old_level);
@@ -453,7 +457,7 @@ cond_broadcast (struct condition *cond, struct lock *lock)
 void
 synch_update_priority(struct thread* t) {
   if (t->blocking_sema != NULL) {
-    pq_update_elem(&t->blocking_sema->queue, t);
+    //pq_update_elem(&t->blocking_sema->queue, t);
   } else if (t->blocking_lock != NULL) {
     pq_update_elem(&t->blocking_lock->queue, t);
   } else if (t->status == THREAD_READY) {

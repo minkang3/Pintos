@@ -9,7 +9,8 @@
 struct semaphore 
   {
     unsigned value;             /* Current value. */
-    priority_queue queue;
+    struct list waiters;
+    //priority_queue queue;
   };
 
 void sema_init (struct semaphore *, unsigned value);
